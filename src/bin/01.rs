@@ -1,4 +1,4 @@
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{HashMap};
 
 advent_of_code::solution!(1);
 
@@ -39,10 +39,11 @@ fn get_freq_vec_sorted(input: &str) -> Vec<(u32, usize)> {
     freqs_vec
 }
 
+#[must_use]
 pub fn part_one(input: &str) -> Option<u64> {
     let freqs = get_freq_vec_sorted(input);
     let num_ids = freqs.len();
-    return Some((freqs[num_ids - 1].0 * freqs[num_ids - 2].0 * freqs[num_ids - 3].0) as u64);
+    Some((freqs[num_ids - 1].0 * freqs[num_ids - 2].0 * freqs[num_ids - 3].0).into())
 }
 
 // #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -64,9 +65,10 @@ pub fn part_one(input: &str) -> Option<u64> {
 //     return None
 // }
 
+#[must_use]
 pub fn part_two(input: &str) -> Option<u64> {
     let freqs = get_freq_vec_sorted(input);
-    return Some((freqs[0].0 * freqs[1].0 * freqs[2].0) as u64);
+    Some((freqs[0].0 * freqs[1].0 * freqs[2].0).into())
 }
 
 #[cfg(test)]
@@ -78,37 +80,37 @@ use super::*;
     #[test]
     fn test_part_one() {
         let result = part_one(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, Some(186276));
+        assert_eq!(result, Some(186_276));
     }
 
     #[test]
     fn test_part_one_answer_one() {
         let result = part_one(&advent_of_code::template::read_file("inputs", DAY));
-        assert_matches!(result, Some(x) if x < 748613312);
+        assert_matches!(result, Some(x) if x < 748_613_312);
     }
 
     #[test]
     fn test_part_one_answer_two() {
         let result = part_one(&advent_of_code::template::read_file("inputs", DAY));
-        assert_matches!(result, Some(x) if x < 669464768);
+        assert_matches!(result, Some(x) if x < 669_464_768);
     }
 
     #[test]
     fn test_part_one_answer_three() {
         let result = part_one(&advent_of_code::template::read_file("inputs", DAY));
-        assert_matches!(result, Some(x) if x != 175572696);
+        assert_matches!(result, Some(x) if x != 175_572_696);
     }
 
     #[test]
     fn test_part_one_answer_four() {
         let result = part_one(&advent_of_code::template::read_file("inputs", DAY));
-        assert_eq!(result, Some(329571312));
+        assert_eq!(result, Some(329_571_312));
     }
 
 
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, Some(193050));
+        assert_eq!(result, Some(193_050));
     }
 }
