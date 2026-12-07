@@ -144,7 +144,7 @@ pub fn part_two_mkiii(input: &str) -> Option<u64> {
 
 #[must_use]
 pub fn part_two(input: &str) -> Option<u64> {
-    part_two_mkiii(input)
+    part_two_mkii(input)
 }
 
 #[cfg(test)]
