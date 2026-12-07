@@ -1,6 +1,6 @@
 advent_of_code::solution!(2);
 
-#[derive(PartialEq, Eq, Clone, Copy, Debug)]
+#[derive(PartialEq, Eq, Clone, Copy, Debug, Hash)]
 #[repr(u8)]
 enum Color {
     R = 0,
@@ -11,7 +11,7 @@ enum Color {
     V = 5,
 }
 
-use Color::{R, O, Y, G, B, V};
+use Color::{B, G, O, R, V, Y};
 
 impl TryFrom<char> for Color {
     type Error = char;
@@ -37,16 +37,23 @@ impl From<Color> for u8 {
 
 impl Color {
     const ALL: [Color; 6] = [R, O, Y, G, B, V];
-    // WIP
+    // const ALL_REV: [Color; 6] = [V, B, G, Y, O, R];
     fn steps_till(self, next: Self) -> u8 {
         let (n0, n1) = (self as u8, next as u8);
-        // n1.checked_sub(n0).unwrap_or(default)
         match n0.cmp(&n1) {
             std::cmp::Ordering::Less => n1 - n0,
-            std::cmp::Ordering::Equal => 6,
-            std::cmp::Ordering::Greater => unimplemented!(),
+            _ => 6 - (n0 - n1), // std::cmp::Ordering::Equal => 6,
+                                // std::cmp::Ordering::Greater => 6 - (n0 - n1),
         }
     }
+}
+
+fn parse_input(input: &str) -> impl Iterator<Item = Color> {
+    input
+        .trim_end()
+        .chars()
+        .map(Color::try_from)
+        .map(|x| x.expect("Program char should be valid color"))
 }
 
 /// Solve part one.
@@ -57,10 +64,7 @@ impl Color {
 /// or if (somehow) the cycle of ROYGBV eventually does not contain an instruction of the program.
 #[allow(dead_code)]
 fn part_one_naive(input: &str) -> Option<u64> {
-    let program = input.trim_end()
-        .chars()
-        .map(Color::try_from)
-        .map(|x| x.expect("Program char should be valid color"));
+    let program = parse_input(input);
     let mut waypoints = Color::ALL.into_iter().cycle();
     waypoints.next(); // Take a first step (because if we start with R we need to go to the next one)
     let dist: usize = program.fold(0, |n, c| {
@@ -72,26 +76,75 @@ fn part_one_naive(input: &str) -> Option<u64> {
     dist.try_into().ok()
 }
 
-// WIP
+fn total_dist(program: impl Iterator<Item = Color>) -> usize {
+    program
+        .fold((0, R), |(n, curr), target| {
+            (n + curr.steps_till(target) as usize, target)
+        })
+        .0
+}
+
 fn part_one_mkii(input: &str) -> Option<u64> {
-    let program = input.trim_end()
-        .chars()
-        .map(Color::try_from)
-        .map(|x| x.expect("Program char should be valid color"));
-    let dist: usize = program.fold((0, O), |(n, curr), target| {
-        (n + curr.steps_till(target) as usize + 1, target)
-    }).0;
-    dist.try_into().ok()
+    total_dist(parse_input(input)).try_into().ok()
 }
 
 #[must_use]
 pub fn part_one(input: &str) -> Option<u64> {
-    part_one_naive(input)
+    part_one_mkii(input)
+}
+
+#[must_use]
+pub fn part_two_mki(input: &str) -> Option<u64> {
+    let program = parse_input(input);
+    let mut freqs: [usize; 6] = [0; 6];
+    for c in program {
+        freqs[c as u8 as usize] += 1;
+    }
+    let new_program = [R, V, B, G, Y, O]
+        .into_iter()
+        .flat_map(|c| std::iter::repeat_n(c, freqs[c as u8 as usize]));
+    (total_dist(new_program)).try_into().ok()
+}
+
+// Actually seems to be about the same speed as mki, but feels cleverer
+#[must_use]
+pub fn part_two_mkii(input: &str) -> Option<u64> {
+    let program = parse_input(input);
+    let mut freqs: [usize; 6] = [0; 6];
+    for c in program {
+        freqs[c as u8 as usize] += 1;
+    }
+    let total_dist: usize = [R, V, B, G, Y, O]
+        .into_iter()
+        .map(|c| (c, freqs[c as u8 as usize]))
+        .filter(|&(_, n)| n != 0)
+        .fold((0, R), |(n, curr), (c, freq_c)| {
+            (n + curr.steps_till(c) as usize + 6 * (freq_c - 1), c)
+        })
+        .0;
+    total_dist.try_into().ok()
+}
+
+// Again not that much faster (we're bottlenecked by frequency counting), but feels even more clever :)
+#[must_use]
+pub fn part_two_mkiii(input: &str) -> Option<u64> {
+    let program = parse_input(input);
+    let mut freqs: [usize; 6] = [0; 6];
+    let mut len_program: usize = 0;
+    for c in program {
+        freqs[c as u8 as usize] += 1;
+        len_program += 1;
+    }
+    let last: Color = [R, V, B, G, Y, O]
+        .into_iter()
+        .rfind(|&n| freqs[n as u8 as usize] != 0)?;
+    let total_dist: usize = 6 * len_program - (6 - (last as u8) as usize);
+    total_dist.try_into().ok()
 }
 
 #[must_use]
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    part_two_mkiii(input)
 }
 
 #[cfg(test)]
@@ -129,8 +182,32 @@ mod tests {
     }
 
     #[test]
+    fn test_part_two_rybryb() {
+        let result = part_two("rybryb");
+        assert_eq!(result, Some(32));
+    }
+
+    #[test]
+    fn test_part_two_vrvbvg() {
+        let result = part_two("vrvbvg");
+        assert_eq!(result, Some(33));
+    }
+
+    #[test]
+    fn test_part_two_groovyyoyo() {
+        let result = part_two("groovyyoyo");
+        assert_eq!(result, Some(55));
+    }
+
+    #[test]
+    fn test_part_two_roygbvroygbvroygbv() {
+        let result = part_two("roygbvroygbvroygbv");
+        assert_eq!(result, Some(103));
+    }
+
+    #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        let result = part_two(&advent_of_code::template::read_file("inputs", DAY));
+        assert_eq!(result, Some(6079));
     }
 }
